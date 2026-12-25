@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مقاسات الزبائن</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: auto; padding: 16px; }
+    input { width: 100%; padding: 12px; margin: 6px 0 12px; font-size: 18px; box-sizing: border-box; }
+    button { width: 100%; padding: 14px; font-size: 18px; background: #222; color: #fff; border: none; cursor: pointer; }
+    .card { border: 1px solid #ccc; padding: 12px; margin-top: 12px; border-radius: 8px; }
+    .logo { max-width: 150px; display: block; margin: 0 auto 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="login" style="text-align:center; margin-top:80px;">
+    <img src="logo.png" alt="شعار المحل" class="logo">
+    <h2 id="loginTitle">تسجيل الدخول</h2>
+    <input id="pin" type="password" inputmode="numeric" placeholder="أدخل الرمز" style="font-size:24px; text-align:center;">
+    <button onclick="login()">دخول</button>
+  </div>
+
+  <!-- التطبيق الرئيسي يظهر بعد تسجيل الدخول فقط -->
+  <div id="app" style="display:none;">
+    <img src="logo.png" alt="شعار المحل" class="logo">
+
+    <h2>زبون جديد</h2>
+    <input id="name" placeholder="اسم الزبون">
+    <input id="phone" placeholder="رقم الهاتف" type="tel">
+    <input id="chest" placeholder="محيط الصدر (سم)" type="number">
+    <input id="waist" placeholder="محيط الخصر (سم)" type="number">
+    <input id="length" placeholder="الطول الكلي (سم)" type="number">
+    <input id="sleeve" placeholder="طول الكم (سم)" type="number">
+    <button onclick="saveCustomer()">حفظ</button>
+
+    <h2>الزبائن المحفوظون</h2>
+    <input id="search" placeholder="ابحث بالاسم أو الهاتف" oninput="render()">
+    <div id="list"></div>
+  </div>
+
+  <script>
+    // ===== تسجيل الدخول =====
+    const savedPin = localStorage.getItem("pin");
+    if (!savedPin) {
+      document.getElementById("loginTitle").textContent = "أنشئ رمز الدخول الجديد";
+    }
+
+    function login() {
+      const entered = document.getElementById("pin").value;
+      if (!savedPin) {
+        if (entered.length < 4) { alert("الرمز يجب أن يكون 4 أرقام على الأقل"); return; }
+        localStorage.setItem("pin", entered);
+      } else if (entered !== savedPin) {
+        alert("الرمز غير صحيح");
+        return;
+      }
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "block";
+    }
+
+    // ===== الزبائن =====
+    let customers = JSON.parse(localStorage.getItem("customers") || "[]");
+
+    function saveCustomer() {
+      const customer = {
+        name: document.getElementById("name").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        chest: document.getElementById("chest").value,
+        waist: document.getElementById("waist").value,
+        length: document.getElementById("length").value,
+        sleeve: document.getElementById("sleeve").value,
+        date: new Date().toLocaleDateString("ar")
+      };
+      if (!customer.name) { alert("الرجاء إدخال اسم الزبون"); return; }
+      customers.push(customer);
+      localStorage.setItem("customers", JSON.stringify(customers));
+      document.querySelectorAll("#app input").forEach(i => { if (i.id !== "search") i.value = ""; });
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim();
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      customers
+        .filter(c => c.name.includes(q) || c.phone.includes(q))
+        .forEach(c => {
+          list.innerHTML += `<div class="card">
+            <strong>${c.name}</strong> - ${c.phone}<br>
+            الصدر: ${c.chest} | الخصر: ${c.waist} | الطول: ${c.length} | الكم: ${c.sleeve}<br>
+            <small>${c.date}</small></div>`;
+        });
+    }
+
+    render();
+  </script>
+</body>
+</html>
